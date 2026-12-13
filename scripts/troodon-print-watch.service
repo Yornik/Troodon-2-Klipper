@@ -1,0 +1,14 @@
+[Unit]
+Description=Troodon print-end Matrix notifications
+After=moonraker.service
+Wants=moonraker.service
+
+[Service]
+Type=simple
+User=yornik
+ExecStart=/usr/bin/python3 /home/yornik/scripts/troodon-print-watch.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

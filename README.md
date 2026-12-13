@@ -1,61 +1,100 @@
 # Troodon-2-Klipper
-This is a Klipper configuration for the Troodon 2.0.
 
-For a full video walkthrough on how to switch your Trooodon 2.0 over to Klipper, please refer to the YGK3D YouTube channel (https://www.youtube.com/watch?v=Mjz8hzR5_DE).
+This repository holds the Klipper configuration for a Troodon 2.0 printer.
+The printer runs Klipper, Moonraker, Mainsail and KlipperScreen on a Raspberry Pi.
+The configuration sends print notifications to a Matrix room.
+The stock Troodon 2.0 Klipper package comes from the YGK3D project.
+See the YGK3D video walkthrough: https://www.youtube.com/watch?v=Mjz8hzR5_DE.
+If this config helps you, support YGK3D: https://www.patreon.com/user?u=80746241.
 
-If you'd like to support my work, consider joining me on Patreon: https://www.patreon.com/user?u=80746241
+## Files
 
-After installing Klipper on a Raspberry Pi, follow these instructions.
+| File | Use |
+|---|---|
+| `printer.cfg` | Live Klipper configuration. |
+| `moonraker.conf` | Live Moonraker configuration. |
+| `KAMP_Settings.cfg` | KAMP tuning. KAMP is a git checkout on the host. |
+| `KlipperScreen.conf` | Panel screen settings. |
+| `crowsnest.conf` | Camera settings. |
+| `PIS.cfg` | Toolboard MCU and the accelerometer. |
+| `scripts/troodon-notify-matrix.sh` | Sends the colour-change message. |
+| `scripts/troodon-print-watch.py` | Watches the print state. |
+| `scripts/troodon-print-watch.service` | Systemd unit for the watcher. |
+| `firmware.bin` | Stock Troodon 2.0 firmware from YGK3D. |
+| `Troodon2-Klipper-YGK3D-v1_2-printer.cfg` | Stock YGK3D reference configuration. |
+| `EXP1-Connections.JPG`, `EXP2-Connections.JPG`, `ADXL345-Connections.JPG` | Wiring photos from YGK3D. |
 
-Instructions:
+## Install
 
-1) Download both files.
-2) Put the firmware.bin file on a blank FAT32 formatted SD card.
-3) Rename the printer configuration file to printer.cfg.
-3) Open the bottom of the printer and remove the existing SD card from the motherboard.
-4) Insert the new SD card and power on the machine
-5) Plug the printer into the Raspberry Pi using a USB cable (port is at the back of the machine).
-6) Open a Terminal window and SSH into the Pi running Klipper (e.g. pi@troodon2.local).
-7) Send the command ```ls /dev/serial/by-id/```
-8) Copy the output from the command
-9) Open a web broswer and type the print host path in the url bar (e.g. troodon2.local).
-10) Upload the printer.cfg file (overriding the existing one).
-11) Open the printer.cfg file and replace the printer serial identifier with the one you copied from the terminal the line with ```serial:```.
-12) Restart the firmware.
-13) Enjoy Klipper on the Troodon 2.0.
+1. Put `firmware.bin` on a FAT32 SD card.
+2. Power off the printer. Open the bottom. Replace the SD card on the motherboard.
+3. Power on the printer. The firmware flashes once.
+4. Connect the printer to the Pi with USB.
+5. Copy the `.cfg` files to `~/printer_data/config` on the host.
+6. Copy the `scripts/` files to `~/scripts` on the host.
+7. Run `ls /dev/serial/by-id/` on the host.
+8. Set the `serial:` lines in `printer.cfg` and `PIS.cfg` to your IDs.
+9. Restart Klipper: `sudo systemctl restart klipper`.
 
-IMPORTANT: After switching to Klipper and before the first print, make sure you properly determine the z offset. The value in printer.cfg was set for my particular machine and won't necessarilly be correct for yours. You can follow these instructions: https://docs.vorondesign.com/community/howto/120decibell/z_endstop_configuration.html.
+CAUTION: The Z offset in `printer.cfg` was set on one machine. Determine your own Z offset before the first print. Follow https://docs.vorondesign.com/community/howto/120decibell/z_endstop_configuration.html.
 
-Gcode start and end should be added to the slicer profile in your machine settings:
+## Slicer
 
-print start code:
+Set this start code in the machine settings:
 
-```PRINT_START EXTRUDER_TEMP=[first_layer_temperature] BED_TEMP=[first_layer_bed_temperature] AREA_START={first_layer_print_min[0]},{first_layer_print_min[1]} AREA_END={first_layer_print_max[0]},{first_layer_print_max[1]}```
+```text
+PRINT_START EXTRUDER_TEMP=[first_layer_temperature] BED_TEMP=[first_layer_bed_temperature] AREA_START={first_layer_print_min[0]},{first_layer_print_min[1]} AREA_END={first_layer_print_max[0]},{first_layer_print_max[1]}
+```
 
-Print end code:
+Set this end code:
 
-```PRINT_END```
+```text
+PRINT_END
+```
 
-Input Shaping Instructions:
+## Notifications
 
-1) Power off printer.
-2) Unplug LCD screen.
-3) Connect ADXL345 accelerometer to the motherboard via the LCD ribbon cables (see images for wiring reference).
-4) Comment ```[display]```, ```[neopixel btt_mini12864]``` and ```[delayed_gcode setdisplayneopixel]``` sections of printer.cfg.
-5) Uncomment ```[adxl345]``` and ```[resonance_tester]``` sections of printer.cfg.
-6) Restart firmware.
-7) Power on printer.
-8) Send ```ACCELEROMETER_QUERY``` in the console to ensure that acceleromter is connected correctly.
-9) Send ```TEST_RESONANCES AXIS=X``` in the console.
-10) Send ```TEST_RESONANCES AXIS=Y``` in the console.
-11) Uncomment ```[input_shaper]``` section of printer.cfg and update with the identified shaper parameters.
-12) Comment ```[adxl345]``` and ```[resonance_tester]``` sections of printer.cfg.
-13) Uncomment ```[display]```, ```[neopixel btt_mini12864]``` and ```[delayed_gcode setdisplayneopixel]``` sections of printer.cfg.
-14) Power off printer.
-15) Disconnect accelerometer.
-16) Reconnect LCD.
-17) Power on printer.
-18) Optional: Refer to Klipper documentation for how to generate shaper graphs.
-19) Enjoy ringing-free prints.
+The printer sends two message types to a Matrix room on a homeserver.
+The messages reach the phone through the normal Matrix push.
 
-Note: Sending ```CALIBRATE_SHAPER``` will test the resonances of X and Y in sequence and automatically append the shaper parameters to the end of config.g, making step 11 redundant.
+Colour change:
+
+1. The slicer inserts `M600` at the layer you choose.
+2. The `M600` macro parks the toolhead. It runs `scripts/troodon-notify-matrix.sh`.
+3. The script sends the message. It adds the file name of the active print.
+
+Print end:
+
+1. `scripts/troodon-print-watch.py` polls Moonraker every 5 seconds.
+2. The print ends. The state becomes `complete`, `cancelled` or `error`.
+3. The watcher runs the notify script. The script sends the message.
+4. The unit `troodon-print-watch.service` starts the watcher at boot. Install it:
+
+```bash
+sudo cp ~/scripts/troodon-print-watch.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now troodon-print-watch.service
+```
+
+Test path: send `TEST_COLORCHANGE_NOTIFY` in the console. The printer sends a test message. The toolhead does not move.
+
+NOTE: The access token is not in this repository. Two files hold it on the host:
+
+- `~/.config/troodon-notify/config`: homeserver, room and token, for the script.
+- `~/printer_data/moonraker.secrets`: Moonraker secrets file, for Apprise.
+
+NOTE: `moonraker.conf` holds a commented `[notifier]` section. Apprise 1.13 cannot send to the homeserver used here (Tuwunel). The handshake fails with 403 and then 400. The watcher sends the print-end message instead. Remove the comment marks to try Apprise again after a fix.
+
+## Input shaping
+
+The accelerometer sits on the toolboard. See `PIS.cfg`.
+
+1. Run `TEST_RESONANCES AXIS=X` in the console.
+2. Run `TEST_RESONANCES AXIS=Y` in the console.
+3. Set the shaper values in `[input_shaper]` in `printer.cfg`.
+4. Restart Klipper.
+
+## License
+
+This repository uses the MIT license. See `LICENSE`.
+The files `firmware.bin`, the wiring photos and `Troodon2-Klipper-YGK3D-v1_2-printer.cfg` come from the YGK3D project. They keep their upstream license.
