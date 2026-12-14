@@ -36,6 +36,8 @@ If this config helps you, support YGK3D: https://www.patreon.com/user?u=80746241
 8. Set the `serial:` lines in `printer.cfg` and `PIS.cfg` to your IDs.
 9. Restart Klipper: `sudo systemctl restart klipper`.
 
+NOTE: Klipper stores saved values in the `#*#` region at the end of `printer.cfg`. Keep that region last. A restart halts the printer if config sections follow the region.
+
 CAUTION: The Z offset in `printer.cfg` was set on one machine. Determine your own Z offset before the first print. Follow https://docs.vorondesign.com/community/howto/120decibell/z_endstop_configuration.html.
 
 ## Slicer
